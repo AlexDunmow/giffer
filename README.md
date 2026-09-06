@@ -4,10 +4,9 @@ A Flutter app for finding, collecting, and copying animated GIFs. Giffer opens
 to your local library, keeps the GIFs you use, and makes favourites easy to find
 again. Desktop integrations put it in the GNOME top bar or macOS menu bar.
 
-![Giffer's desktop library showing four geometric sample GIFs](docs/images/giffer.webp)
+![Giffer’s My library view with saved GIFs, favourites and library search](docs/images/giffer-library.png)
 
-*Actual app screenshot with an illustrative sample library. The four geometric
-animations were created for this capture; they are not bundled with the app.*
+*My GIF library in Giffer.*
 
 ## What it does
 
