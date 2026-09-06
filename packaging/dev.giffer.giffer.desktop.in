@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Giffer
+Comment=Search, save, and copy GIFs
+Exec=@EXECUTABLE@
+Icon=face-smile-symbolic
+Terminal=false
+Categories=Utility;Graphics;
+StartupNotify=true
+StartupWMClass=dev.giffer.giffer
+DBusActivatable=false

@@ -1,0 +1,6 @@
+{
+  "uuid": "giffer@dev.giffer",
+  "name": "Giffer",
+  "description": "Open the Giffer GIF keyboard from the top bar",
+  "shell-version": ["45", "46", "47", "48", "49", "50"]
+}
