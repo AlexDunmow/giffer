@@ -138,21 +138,21 @@ void main() {
 
     await tester.drag(find.byType(PageView), const Offset(-400, 0));
     await tester.pumpAndSettle();
-    expect(find.text('No favourites yet'), findsOneWidget);
-    expect(navSelected(tester, 'Favourites'), isTrue);
-    expect(navSelected(tester, 'Library'), isFalse);
-
-    await tester.drag(find.byType(PageView), const Offset(-400, 0));
-    await tester.pumpAndSettle();
     expect(find.text('Search GIFs'), findsOneWidget);
     expect(navSelected(tester, 'Search'), isTrue);
+    expect(navSelected(tester, 'Library'), isFalse);
+
+    await tester.drag(find.byType(PageView), const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(GifGrid), findsOneWidget);
+    expect(navSelected(tester, 'Library'), isTrue);
 
     await tester.drag(find.byType(PageView), const Offset(400, 0));
     await tester.pumpAndSettle();
     expect(find.text('No favourites yet'), findsOneWidget);
     expect(navSelected(tester, 'Favourites'), isTrue);
 
-    await tester.drag(find.byType(PageView), const Offset(400, 0));
+    await tester.drag(find.byType(PageView), const Offset(-400, 0));
     await tester.pumpAndSettle();
     expect(find.byType(GifGrid), findsOneWidget);
     expect(navSelected(tester, 'Library'), isTrue);
@@ -176,19 +176,19 @@ void main() {
 
     await tester.drag(find.byType(PageView), const Offset(400, 0));
     await tester.pumpAndSettle();
-    expect(find.text('No favourites yet'), findsOneWidget);
-    expect(navSelected(tester, 'Favourites'), isTrue);
-    expect(tester.testTextInput.hasAnyClients, isFalse);
-
-    await tester.tap(find.text('Library'));
-    await tester.pumpAndSettle();
     expect(find.text('No saved GIFs'), findsOneWidget);
     expect(navSelected(tester, 'Library'), isTrue);
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+
+    await tester.tap(find.text('Favourites'));
+    await tester.pumpAndSettle();
+    expect(find.text('No favourites yet'), findsOneWidget);
+    expect(navSelected(tester, 'Favourites'), isTrue);
 
     await tester.drag(find.byType(PageView), const Offset(-400, 0));
     await tester.pumpAndSettle();
-    expect(find.text('No favourites yet'), findsOneWidget);
-    expect(navSelected(tester, 'Favourites'), isTrue);
+    expect(find.text('No saved GIFs'), findsOneWidget);
+    expect(navSelected(tester, 'Library'), isTrue);
   });
 
   testWidgets('wide layout does not swipe between views', (tester) async {

@@ -14,6 +14,12 @@ import '../widgets/gif_grid.dart';
 
 enum _AppView { library, favorites, search }
 
+const _compactPageOrder = [
+  _AppView.favorites,
+  _AppView.library,
+  _AppView.search,
+];
+
 enum _LibraryAction { upload, paste, url }
 
 class GifferHomeScreen extends StatefulWidget {
@@ -394,7 +400,7 @@ class _GifferHomeScreenState extends State<GifferHomeScreen>
                                     selected: _view,
                                     onPageChanged: _showPage,
                                     children: [
-                                      for (final view in _AppView.values)
+                                      for (final view in _compactPageOrder)
                                         _buildContent(view),
                                     ],
                                   )
@@ -868,15 +874,17 @@ class _SwipePages extends StatefulWidget {
 }
 
 class _SwipePagesState extends State<_SwipePages> {
-  late final _controller = PageController(initialPage: widget.selected.index);
+  late final _controller = PageController(initialPage: _selectedPage);
+
+  int get _selectedPage => _compactPageOrder.indexOf(widget.selected);
 
   @override
   void didUpdateWidget(_SwipePages oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.selected != oldWidget.selected &&
         _controller.hasClients &&
-        _controller.page?.round() != widget.selected.index) {
-      _controller.jumpToPage(widget.selected.index);
+        _controller.page?.round() != _selectedPage) {
+      _controller.jumpToPage(_selectedPage);
     }
   }
 
@@ -890,14 +898,11 @@ class _SwipePagesState extends State<_SwipePages> {
   Widget build(BuildContext context) {
     return PageView(
       controller: _controller,
-      onPageChanged: (index) => widget.onPageChanged(_AppView.values[index]),
+      onPageChanged: (index) => widget.onPageChanged(_compactPageOrder[index]),
       children: [
         for (final (index, child) in widget.children.indexed)
           _KeepAlivePage(
-            child: TickerMode(
-              enabled: index == widget.selected.index,
-              child: child,
-            ),
+            child: TickerMode(enabled: index == _selectedPage, child: child),
           ),
       ],
     );
