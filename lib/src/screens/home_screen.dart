@@ -30,6 +30,7 @@ class _GifferHomeScreenState extends State<GifferHomeScreen>
   static const _windowChannel = MethodChannel('dev.giffer/window');
 
   _AppView _view = _AppView.library;
+  final _shortcutFocusNode = FocusNode();
   final _searchTextController = TextEditingController();
   final _librarySearchController = TextEditingController();
   final _searchFocusNode = FocusNode();
@@ -87,6 +88,7 @@ class _GifferHomeScreenState extends State<GifferHomeScreen>
     WidgetsBinding.instance.removeObserver(this);
     _windowChannel.setMethodCallHandler(null);
     _debounce?.cancel();
+    _shortcutFocusNode.dispose();
     _searchTextController.dispose();
     _librarySearchController.dispose();
     _searchFocusNode.dispose();
@@ -102,6 +104,13 @@ class _GifferHomeScreenState extends State<GifferHomeScreen>
     if (position.pixels > position.maxScrollExtent - 420) {
       widget.controller.loadMore();
     }
+  }
+
+  void _showPage(_AppView view) {
+    // Kept-alive pages stay mounted, so a focused field on a hidden page would
+    // keep the keyboard open and scroll the PageView back to itself.
+    _shortcutFocusNode.requestFocus();
+    if (view != _view) setState(() => _view = view);
   }
 
   void _selectView(_AppView view) {
@@ -357,6 +366,7 @@ class _GifferHomeScreenState extends State<GifferHomeScreen>
             _selectView(_AppView.library),
       },
       child: Focus(
+        focusNode: _shortcutFocusNode,
         autofocus: true,
         child: PopScope(
           canPop: _view == _AppView.library,
@@ -380,7 +390,14 @@ class _GifferHomeScreenState extends State<GifferHomeScreen>
                           const Divider(height: 1),
                           Expanded(
                             child: compact
-                                ? _buildContent()
+                                ? _SwipePages(
+                                    selected: _view,
+                                    onPageChanged: _showPage,
+                                    children: [
+                                      for (final view in _AppView.values)
+                                        _buildContent(view),
+                                    ],
+                                  )
                                 : Row(
                                     children: [
                                       _SideNavigation(
@@ -416,7 +433,7 @@ class _GifferHomeScreenState extends State<GifferHomeScreen>
     );
   }
 
-  Widget _buildContent() {
+  Widget _buildContent([_AppView? page]) {
     if (!_renderMedia) {
       return const SizedBox.shrink(key: ValueKey('suspended'));
     }
@@ -424,7 +441,7 @@ class _GifferHomeScreenState extends State<GifferHomeScreen>
       duration: const Duration(milliseconds: 180),
       switchInCurve: Curves.easeOut,
       switchOutCurve: Curves.easeIn,
-      child: switch (_view) {
+      child: switch (page ?? _view) {
         _AppView.library => _LibraryView(
           key: const ValueKey('library'),
           items: widget.controller.library,
@@ -832,6 +849,79 @@ class _BottomNavButton extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _SwipePages extends StatefulWidget {
+  const _SwipePages({
+    required this.selected,
+    required this.onPageChanged,
+    required this.children,
+  });
+
+  final _AppView selected;
+  final ValueChanged<_AppView> onPageChanged;
+  final List<Widget> children;
+
+  @override
+  State<_SwipePages> createState() => _SwipePagesState();
+}
+
+class _SwipePagesState extends State<_SwipePages> {
+  late final _controller = PageController(initialPage: widget.selected.index);
+
+  @override
+  void didUpdateWidget(_SwipePages oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selected != oldWidget.selected &&
+        _controller.hasClients &&
+        _controller.page?.round() != widget.selected.index) {
+      _controller.jumpToPage(widget.selected.index);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageView(
+      controller: _controller,
+      onPageChanged: (index) => widget.onPageChanged(_AppView.values[index]),
+      children: [
+        for (final (index, child) in widget.children.indexed)
+          _KeepAlivePage(
+            child: TickerMode(
+              enabled: index == widget.selected.index,
+              child: child,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _KeepAlivePage extends StatefulWidget {
+  const _KeepAlivePage({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 

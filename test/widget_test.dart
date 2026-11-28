@@ -92,6 +92,118 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  bool navSelected(WidgetTester tester, String label) {
+    final text = tester.widget<Text>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            widget.data == label &&
+            widget.style?.fontSize == 11,
+      ),
+    );
+    return text.style?.fontWeight == FontWeight.w700;
+  }
+
+  testWidgets('compact layout swipes between views and keeps their state', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(560, 440));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    controller.library = [
+      for (var index = 0; index < 12; index++)
+        GifItem(
+          id: 'gif-$index',
+          title: 'GIF $index',
+          provider: GifProvider.library,
+          previewUrl: null,
+          originalUrl: null,
+          localPath: '/missing/$index.gif',
+        ),
+    ];
+    await tester.pumpWidget(GifferApp(controller: controller));
+    await tester.pump();
+
+    ScrollPosition libraryScroll() => tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(GifGrid),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
+    await tester.drag(find.byType(GifGrid), const Offset(0, -150));
+    await tester.pumpAndSettle();
+    final libraryOffset = libraryScroll().pixels;
+    expect(libraryOffset, greaterThan(0));
+
+    await tester.drag(find.byType(PageView), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('No favourites yet'), findsOneWidget);
+    expect(navSelected(tester, 'Favourites'), isTrue);
+    expect(navSelected(tester, 'Library'), isFalse);
+
+    await tester.drag(find.byType(PageView), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Search GIFs'), findsOneWidget);
+    expect(navSelected(tester, 'Search'), isTrue);
+
+    await tester.drag(find.byType(PageView), const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('No favourites yet'), findsOneWidget);
+    expect(navSelected(tester, 'Favourites'), isTrue);
+
+    await tester.drag(find.byType(PageView), const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(GifGrid), findsOneWidget);
+    expect(navSelected(tester, 'Library'), isTrue);
+    expect(libraryScroll().pixels, libraryOffset);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('compact bottom navigation stays in sync with swiping', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(560, 440));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(GifferApp(controller: controller));
+    await tester.pump();
+
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Search GIFs'), findsOneWidget);
+    expect(navSelected(tester, 'Search'), isTrue);
+    expect(tester.testTextInput.hasAnyClients, isTrue);
+
+    await tester.drag(find.byType(PageView), const Offset(400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('No favourites yet'), findsOneWidget);
+    expect(navSelected(tester, 'Favourites'), isTrue);
+    expect(tester.testTextInput.hasAnyClients, isFalse);
+
+    await tester.tap(find.text('Library'));
+    await tester.pumpAndSettle();
+    expect(find.text('No saved GIFs'), findsOneWidget);
+    expect(navSelected(tester, 'Library'), isTrue);
+
+    await tester.drag(find.byType(PageView), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('No favourites yet'), findsOneWidget);
+    expect(navSelected(tester, 'Favourites'), isTrue);
+  });
+
+  testWidgets('wide layout does not swipe between views', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(GifferApp(controller: controller));
+    await tester.pump(const Duration(milliseconds: 250));
+
+    expect(find.byType(PageView), findsNothing);
+    await tester.drag(find.text('No saved GIFs'), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('No saved GIFs'), findsOneWidget);
+    expect(find.text('No favourites yet'), findsNothing);
+  });
+
   testWidgets('library tiles do not repeat their saved status', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1000, 700));
     addTearDown(() => tester.binding.setSurfaceSize(null));
